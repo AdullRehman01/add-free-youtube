@@ -1,0 +1,160 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <title>Ad-Free YouTube Link Generator</title>
+  <style>
+    :root {
+      --bg: #f4f4f5;
+      --fg: #18181b;
+      --card: #ffffff;
+      --primary: #2563eb;
+      --muted: #71717a;
+    }
+    [data-theme="dark"] {
+      --bg: #18181b;
+      --fg: #f4f4f5;
+      --card: #27272a;
+      --primary: #3b82f6;
+      --muted: #a1a1aa;
+    }
+    body {
+      margin:0;
+      font-family: system-ui, sans-serif;
+      background: var(--bg);
+      color: var(--fg);
+      display:flex;
+      flex-direction:column;
+      min-height:100vh;
+      align-items:center;
+      justify-content:center;
+    }
+    .card {
+      background: var(--card);
+      padding: 20px;
+      border-radius: 16px;
+      box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+      width: 360px;
+      text-align:center;
+    }
+    h1 { font-size: 20px; margin-bottom: 16px; }
+    input {
+      width:100%; padding:10px; border:1px solid var(--muted);
+      border-radius:8px; margin-bottom:12px;
+    }
+    button {
+      background: var(--primary);
+      color:white; border:none; padding:10px 14px;
+      border-radius:8px; cursor:pointer; margin:5px 0; width:100%;
+    }
+    .toast {
+      position:fixed; bottom:20px; left:50%; transform:translateX(-50%);
+      background: var(--card); color: var(--fg);
+      padding:10px 14px; border-radius:8px;
+      box-shadow:0 4px 12px rgba(0,0,0,0.3);
+      display:none;
+    }
+    .options { text-align:left; margin-top:10px; font-size:14px; }
+    .toggle { margin-top:10px; cursor:pointer; font-size:14px; color:var(--muted); }
+  </style>
+</head>
+<body data-theme="light">
+  <div class="card">
+    <h1>Ad-Free YouTube Generator</h1>
+    <input type="text" id="ytInput" placeholder="Paste YouTube link here...">
+    <button id="generateBtn">Generate & Open</button>
+    <button id="copyBtn">Copy Clean Link</button>
+    <button id="openBtn">Open in New Tab</button>
+
+    <div class="options">
+      <label>
+        <input type="checkbox" id="useCountdown" checked>
+        Enable 15s Countdown before Generate
+      </label>
+    </div>
+
+    <div class="toggle" id="themeToggle">🌗 Toggle Theme</div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+
+  <script>
+    const ytInput = document.getElementById("ytInput");
+    const generateBtn = document.getElementById("generateBtn");
+    const copyBtn = document.getElementById("copyBtn");
+    const openBtn = document.getElementById("openBtn");
+    const toast = document.getElementById("toast");
+    const themeToggle = document.getElementById("themeToggle");
+
+    let cleanLink = "";
+
+    function showToast(msg) {
+      toast.textContent = msg;
+      toast.style.display = "block";
+      setTimeout(()=> toast.style.display="none", 2000);
+    }
+
+    function normalizeLink(link){
+      try {
+        let url = new URL(link);
+        if (url.hostname.includes("youtube.com") || url.hostname.includes("youtu.be")) {
+          let v = "";
+          if (url.hostname.includes("youtu.be")) v = url.pathname.slice(1);
+          else v = url.searchParams.get("v");
+          if (v) return "https://www.youtube-nocookie.com/embed/"+v;
+        }
+      } catch(e){}
+      return "";
+    }
+
+    function startCountdown(sec){
+      let count = sec;
+      generateBtn.disabled = true;
+      let original = generateBtn.textContent;
+      let interval = setInterval(()=>{
+        generateBtn.textContent = "Wait... " + count + "s";
+        count--;
+        if (count < 0){
+          clearInterval(interval);
+          generateBtn.disabled = false;
+          generateBtn.textContent = original;
+          generateFromInput(true);
+        }
+      },1000);
+    }
+
+    function generateFromInput(autoOpen=false){
+      let raw = ytInput.value.trim();
+      let out = normalizeLink(raw);
+      if(!out){ showToast("Invalid YouTube link"); return; }
+      cleanLink = out;
+      showToast("Clean link generated!");
+      if(autoOpen) window.open(cleanLink, "_blank");
+    }
+
+    generateBtn.addEventListener("click", ()=>{
+      const useCountdown = document.getElementById("useCountdown").checked;
+      if(useCountdown) startCountdown(15);
+      else generateFromInput(true);
+    });
+
+    copyBtn.addEventListener("click", ()=>{
+      if(cleanLink){
+        navigator.clipboard.writeText(cleanLink);
+        showToast("Copied!");
+      } else showToast("Generate link first!");
+    });
+
+    openBtn.addEventListener("click", ()=>{
+      if(cleanLink) window.open(cleanLink,"_blank");
+      else showToast("Generate link first!");
+    });
+
+    themeToggle.addEventListener("click", ()=>{
+      let b = document.body;
+      b.dataset.theme = (b.dataset.theme==="light") ? "dark":"light";
+    });
+  </script>
+</body>
+</html>
+
